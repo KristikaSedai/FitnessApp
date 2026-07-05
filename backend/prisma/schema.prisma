@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// NOTE: SQLite's Prisma connector doesn't support native enums, so
+// enum-like fields are modeled as String and validated at the application
+// layer (see src/lib/types.ts and the Zod schemas in each feature).
+// Allowed values:
+//   sex:           MALE | FEMALE
+//   activityLevel: SEDENTARY | LIGHT | MODERATE | ACTIVE | VERY_ACTIVE
+//   goal:          LOSE | MAINTAIN | GAIN
+//   mealType:      BREAKFAST | LUNCH | DINNER | SNACK
+//   workout type:  STRENGTH | CARDIO | MOBILITY
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  passwordHash      String
+  name              String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Profile fields needed for BMR/TDEE
+  sex               String?
+  dateOfBirth       DateTime?
+  heightCm          Float?
+  weightKg          Float?
+  activityLevel     String?
+  goal              String?
+  goalRateKgPerWeek Float?
+
+  weightLogs     WeightLog[]
+  foodEntries    FoodEntry[]
+  workoutEntries WorkoutEntry[]
+}
+
+model WeightLog {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weightKg Float
+  loggedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model FoodEntry {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
+  calories Float
+  protein  Float?
+  carbs    Float?
+  fat      Float?
+  mealType String
+  loggedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model WorkoutEntry {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  type            String
+  durationMinutes Int
+  caloriesBurned  Float?
+  notes           String?
+  exercises       String? // JSON array of { name, sets, reps, weightKg } for MVP simplicity
+  loggedAt        DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Recipe {
+  id           String @id @default(cuid())
+  name         String
+  description  String
+  calories     Float
+  protein      Float?
+  carbs        Float?
+  fat          Float?
+  ingredients  String // JSON array of strings
+  instructions String
+  tags         String // JSON array of strings
+}
+
+model Exercise {
+  id                         String @id @default(cuid())
+  name                       String
+  muscleGroup                String
+  equipment                  String
+  difficulty                 String
+  estimatedCaloriesPerMinute Float
+  instructions               String
+}
+
+model Quote {
+  id     String @id @default(cuid())
+  text   String
+  author String
+}
